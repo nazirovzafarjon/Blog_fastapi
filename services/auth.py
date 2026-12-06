@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 import jwt
 
 from crud.user import create_user, get_user_by_email, get_user_by_id, get_user_by_username
+from config import settings
 from database import get_db
 from models.user import UserModel
 from schemas.user import UserCreate, UserLogin
@@ -15,17 +16,14 @@ from fastapi.security import OAuth2PasswordBearer
 
 password_hash = PasswordHash.recommended()
 
-SECRET_KEY = "your-secret-key-change-this-in-production"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_DAYS = 14
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
+    expire = datetime.now(timezone.utc) + timedelta(days=settings.access_token_expire_days)
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
 
 
 def hash_password(password: str) -> str:
@@ -102,7 +100,7 @@ def get_current_user(
     )
 
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
         user_id = payload.get("sub")
 
         if user_id is None:
