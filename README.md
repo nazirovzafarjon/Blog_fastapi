@@ -43,9 +43,13 @@ It supports:
 ├── services/
 │   ├── auth.py
 │   └── slug.py
+├── tests/
+├── config.py
 ├── database.py
 ├── main.py
-├── blog.db
+├── .env.example
+├── requirements.txt
+├── requirements-dev.txt
 └── README.md
 ```
 
@@ -74,13 +78,7 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-Install the packages used by the current code:
-
-```bash
-pip install fastapi uvicorn sqlalchemy "pydantic[email]" pwdlib PyJWT
-```
-
-There is currently no `requirements.txt` file in this project. If you add one later, install from it with:
+Install the dependencies:
 
 ```bash
 pip install -r requirements.txt
@@ -88,30 +86,34 @@ pip install -r requirements.txt
 
 ## Environment Variables
 
-This project does not currently read settings from environment variables.
+Settings are read from environment variables or a `.env` file (see `config.py`).
 
-Current configuration is written directly in the code:
+```bash
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(32))"  # paste the result as SECRET_KEY
+```
 
-- JWT secret key: `SECRET_KEY` in `services/auth.py`
-- JWT algorithm: `ALGORITHM` in `services/auth.py`
-- Token lifetime: `ACCESS_TOKEN_EXPIRE_DAYS` in `services/auth.py`
-- Database URL: `SQLALCHEMY_DATABASE_URL` in `database.py`
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `SECRET_KEY` | yes | - | Key used to sign JWT tokens |
+| `DATABASE_URL` | no | `sqlite:///./blog.db` | SQLAlchemy database URL |
+| `ALGORITHM` | no | `HS256` | JWT algorithm |
+| `ACCESS_TOKEN_EXPIRE_DAYS` | no | `14` | Token lifetime |
 
-For local learning and development, this works. For a real deployed app, move secrets such as `SECRET_KEY` into environment variables before deploying.
+The `.env` file and `blog.db` are git-ignored and must never be committed.
+
+## Running Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests use an in-memory SQLite database, so they never touch `blog.db`.
 
 ## Database Configuration
 
-The project currently uses SQLite:
-
-```python
-SQLALCHEMY_DATABASE_URL = "sqlite:///./blog.db"
-```
-
-The database file is:
-
-```text
-blog.db
-```
+The project uses SQLite by default (`DATABASE_URL=sqlite:///./blog.db`). The `blog.db` file is created locally and is not stored in git.
 
 Tables are created automatically when the app starts:
 
@@ -593,6 +595,4 @@ curl -X DELETE http://localhost:8000/posts/1f9b79cc-6381-42bb-a14f-d0c8b8ad63aa 
 - User update and delete endpoints are currently not protected.
 - Post delete is a soft delete.
 - User delete is a database delete.
-- The app currently uses SQLite and creates tables automatically at startup.
-- There is no `.env` loading yet.
-- There is no `requirements.txt` yet.
+- The app uses SQLite by default and creates tables automatically at startup.
